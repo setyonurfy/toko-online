@@ -1,0 +1,67 @@
+name: toko-online
+
+x-database-url: &database-url "postgres://${POSTGRES_USER:?POSTGRES_USER wajib diisi di .env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}@db:5432/${POSTGRES_DB:?POSTGRES_DB wajib diisi di .env}?sslmode=disable"
+
+services:
+  db:
+    image: postgres:16.10-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER wajib diisi di .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB wajib diisi di .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    image: toko-online-migrate:dev
+    restart: "no"
+    environment:
+      DATABASE_URL: *database-url
+    entrypoint: ["sh", "-c"]
+    command: ['migrate -path /migrations -database "$$DATABASE_URL" up']
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      target: api
+    image: toko-online-api:dev
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      DATABASE_URL: *database-url
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env, minimal 32 karakter}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?PAYMENT_WEBHOOK_SECRET wajib diisi di .env, minimal 32 karakter}
+      ORDER_PAYMENT_TTL: ${ORDER_PAYMENT_TTL:-}
+      ORDER_EXPIRY_INTERVAL: ${ORDER_EXPIRY_INTERVAL:-}
+      ORDER_EXPIRY_BATCH: ${ORDER_EXPIRY_BATCH:-}
+      SHUTDOWN_TIMEOUT: ${SHUTDOWN_TIMEOUT:-}
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      LOG_FORMAT: ${LOG_FORMAT:-}
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  pgdata:
