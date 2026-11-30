@@ -1,4 +1,4 @@
-package handler
+package router
 
 import (
 	"errors"
@@ -6,7 +6,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"toko-online/internal/adapter/delivery/http/auth"
 	"toko-online/internal/adapter/delivery/http/middleware"
+	"toko-online/internal/adapter/delivery/http/order"
+	"toko-online/internal/adapter/delivery/http/payment"
+	"toko-online/internal/adapter/delivery/http/product"
 	"toko-online/internal/domain"
 )
 
@@ -22,13 +26,13 @@ func (f fakeParserMap) Parse(token string) (int64, error) {
 
 func newTestRouterBatas(svc *fakeAuth, read, action, admin *middleware.RateLimiter) http.Handler {
 	return NewRouter(Dependencies{
-		Auth:          NewAuthHandler(svc, NewRateLimiter(6000, 1000)),
-		Products:      NewProductHandler(&fakeProducts{}),
-		Orders:        NewOrderHandler(&fakeOrders{}),
-		Payments:      NewPaymentHandler(&fakePayments{}),
+		Auth:          auth.NewAuthHandler(svc, middleware.NewRateLimiter(6000, 1000)),
+		Products:      product.NewProductHandler(&fakeProducts{}),
+		Orders:        order.NewOrderHandler(&fakeOrders{}),
+		Payments:      payment.NewPaymentHandler(&fakePayments{}),
 		Tokens:        fakeParserMap{"a": 7, "b": 8},
 		Users:         svc,
-		AuthLimiter:   NewRateLimiter(6000, 1000),
+		AuthLimiter:   middleware.NewRateLimiter(6000, 1000),
 		ReadLimiter:   read,
 		ActionLimiter: action,
 		AdminLimiter:  admin,
@@ -45,9 +49,9 @@ func panggil(router http.Handler, method, path, token string) *httptest.Response
 	return rec
 }
 
-func longgar() *middleware.RateLimiter { return NewRateLimiter(6000, 1000) }
+func longgar() *middleware.RateLimiter { return middleware.NewRateLimiter(6000, 1000) }
 
-func ketat() *middleware.RateLimiter { return NewRateLimiter(1, 1) }
+func ketat() *middleware.RateLimiter { return middleware.NewRateLimiter(1, 1) }
 
 func TestRouter_BatasPerPengguna_Baca(t *testing.T) {
 	svc := &fakeAuth{user: &domain.User{ID: 7, Role: domain.RoleCustomer}}

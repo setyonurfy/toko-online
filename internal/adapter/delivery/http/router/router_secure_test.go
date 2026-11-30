@@ -1,9 +1,12 @@
-package handler
+package router
 
 import (
 	"net/http"
 	"testing"
 
+	"toko-online/internal/adapter/delivery/http/auth"
+	"toko-online/internal/adapter/delivery/http/middleware"
+	"toko-online/internal/adapter/delivery/http/order"
 	"toko-online/internal/adapter/delivery/http/product"
 )
 
@@ -28,15 +31,15 @@ func TestRouter_HeaderKeamanan(t *testing.T) {
 func TestRouter_PanicHandlerMenjadi500(t *testing.T) {
 	svc := &fakeAuth{}
 	router := NewRouter(Dependencies{
-		Auth:          NewAuthHandler(svc, NewRateLimiter(6000, 1000)),
-		Products:      NewProductHandler(produkPanik{}),
-		Orders:        NewOrderHandler(&fakeOrders{}),
+		Auth:          auth.NewAuthHandler(svc, middleware.NewRateLimiter(6000, 1000)),
+		Products:      product.NewProductHandler(produkPanik{}),
+		Orders:        order.NewOrderHandler(&fakeOrders{}),
 		Tokens:        fakeParserMap{},
 		Users:         svc,
-		AuthLimiter:   NewRateLimiter(6000, 1000),
-		ReadLimiter:   NewRateLimiter(6000, 1000),
-		ActionLimiter: NewRateLimiter(6000, 1000),
-		AdminLimiter:  NewRateLimiter(6000, 1000),
+		AuthLimiter:   middleware.NewRateLimiter(6000, 1000),
+		ReadLimiter:   middleware.NewRateLimiter(6000, 1000),
+		ActionLimiter: middleware.NewRateLimiter(6000, 1000),
+		AdminLimiter:  middleware.NewRateLimiter(6000, 1000),
 	})
 
 	rec := panggil(router, http.MethodGet, "/products", "")

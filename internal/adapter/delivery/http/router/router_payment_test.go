@@ -1,4 +1,4 @@
-package handler
+package router
 
 import (
 	"net/http"
@@ -6,23 +6,26 @@ import (
 	"strings"
 	"testing"
 
+	"toko-online/internal/adapter/delivery/http/auth"
 	"toko-online/internal/adapter/delivery/http/middleware"
+	"toko-online/internal/adapter/delivery/http/order"
 	"toko-online/internal/adapter/delivery/http/payment"
+	"toko-online/internal/adapter/delivery/http/product"
 	"toko-online/internal/domain"
 )
 
 func newTestRouterBayar(svc *fakeAuth, bayar payment.PaymentService, parser middleware.TokenParser) http.Handler {
 	return NewRouter(Dependencies{
-		Auth:          NewAuthHandler(svc, NewRateLimiter(6000, 1000)),
-		Products:      NewProductHandler(&fakeProducts{}),
-		Orders:        NewOrderHandler(&fakeOrders{}),
-		Payments:      NewPaymentHandler(bayar),
+		Auth:          auth.NewAuthHandler(svc, middleware.NewRateLimiter(6000, 1000)),
+		Products:      product.NewProductHandler(&fakeProducts{}),
+		Orders:        order.NewOrderHandler(&fakeOrders{}),
+		Payments:      payment.NewPaymentHandler(bayar),
 		Tokens:        parser,
 		Users:         svc,
-		AuthLimiter:   NewRateLimiter(6000, 1000),
-		ReadLimiter:   NewRateLimiter(6000, 1000),
-		ActionLimiter: NewRateLimiter(6000, 1000),
-		AdminLimiter:  NewRateLimiter(6000, 1000),
+		AuthLimiter:   middleware.NewRateLimiter(6000, 1000),
+		ReadLimiter:   middleware.NewRateLimiter(6000, 1000),
+		ActionLimiter: middleware.NewRateLimiter(6000, 1000),
+		AdminLimiter:  middleware.NewRateLimiter(6000, 1000),
 	})
 }
 

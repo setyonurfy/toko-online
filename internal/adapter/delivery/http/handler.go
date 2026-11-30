@@ -6,7 +6,10 @@ import (
 	"toko-online/internal/adapter/delivery/http/order"
 	"toko-online/internal/adapter/delivery/http/payment"
 	"toko-online/internal/adapter/delivery/http/product"
+	"toko-online/internal/adapter/delivery/http/router"
 )
+
+type Dependencies = router.Dependencies
 
 var (
 	NewAuthHandler    = auth.NewAuthHandler
@@ -14,4 +17,5 @@ var (
 	NewOrderHandler   = order.NewOrderHandler
 	NewPaymentHandler = payment.NewPaymentHandler
 	NewRateLimiter    = middleware.NewRateLimiter
+	NewRouter         = router.NewRouter
 )

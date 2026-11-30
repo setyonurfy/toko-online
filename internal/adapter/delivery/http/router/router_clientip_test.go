@@ -1,4 +1,4 @@
-package handler
+package router
 
 import (
 	"net/http"
@@ -7,21 +7,25 @@ import (
 	"strings"
 	"testing"
 
+	"toko-online/internal/adapter/delivery/http/auth"
+	"toko-online/internal/adapter/delivery/http/middleware"
+	"toko-online/internal/adapter/delivery/http/order"
+	"toko-online/internal/adapter/delivery/http/product"
 	"toko-online/internal/domain"
 )
 
 func routerBatasIP(proxies []netip.Prefix) http.Handler {
 	svc := &fakeAuth{user: &domain.User{ID: 1, Role: domain.RoleCustomer}}
 	d := Dependencies{
-		Auth:          NewAuthHandler(svc, NewRateLimiter(6000, 1000)),
-		Products:      NewProductHandler(&fakeProducts{}),
-		Orders:        NewOrderHandler(&fakeOrders{}),
+		Auth:          auth.NewAuthHandler(svc, middleware.NewRateLimiter(6000, 1000)),
+		Products:      product.NewProductHandler(&fakeProducts{}),
+		Orders:        order.NewOrderHandler(&fakeOrders{}),
 		Tokens:        fakeParserMap{},
 		Users:         svc,
-		AuthLimiter:   NewRateLimiter(1, 1),
-		ReadLimiter:   NewRateLimiter(6000, 1000),
-		ActionLimiter: NewRateLimiter(6000, 1000),
-		AdminLimiter:  NewRateLimiter(6000, 1000),
+		AuthLimiter:   middleware.NewRateLimiter(1, 1),
+		ReadLimiter:   middleware.NewRateLimiter(6000, 1000),
+		ActionLimiter: middleware.NewRateLimiter(6000, 1000),
+		AdminLimiter:  middleware.NewRateLimiter(6000, 1000),
 	}
 	d.TrustedProxies = proxies
 	return NewRouter(d)
