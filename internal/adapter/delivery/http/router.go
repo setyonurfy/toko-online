@@ -122,7 +122,7 @@ func NewRouter(d Dependencies) http.Handler {
 		d.Payments.Webhook(w, r)
 	})
 
-	return middleware.ClientIP(d.TrustedProxies, mux)
+	return middleware.ClientIP(d.TrustedProxies, middleware.Recover(middleware.SecureHeaders(mux)))
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {

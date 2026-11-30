@@ -123,6 +123,7 @@ func run() error {
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
 		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16 * 1024,
 	}
 
 	ln, err := net.Listen("tcp", srv.Addr)
