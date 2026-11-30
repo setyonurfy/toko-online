@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -78,6 +79,93 @@ func TestRateLimiter_Cleanup(t *testing.T) {
 	}
 	if _, ada := rl.buckets["baru"]; !ada {
 		t.Error("ember 'baru' seharusnya masih ada")
+	}
+}
+
+func TestRateLimiter_BatasJumlahKunci(t *testing.T) {
+	sekarang := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
+	rl := NewRateLimiter(1, 1)
+	rl.maxKeys = 3
+	rl.now = func() time.Time { return sekarang }
+
+	for _, k := range []string{"a", "b", "c", "d", "e", "f", "g"} {
+		rl.Allow(k)
+		if len(rl.buckets) > 3 || rl.order.Len() != len(rl.buckets) {
+			t.Fatalf("setelah %q: buckets = %d, order = %d, batas 3", k, len(rl.buckets), rl.order.Len())
+		}
+	}
+	if len(rl.buckets) != 3 {
+		t.Errorf("jumlah kunci = %d, ingin 3", len(rl.buckets))
+	}
+}
+
+func TestRateLimiter_MembuangKunciTerlama(t *testing.T) {
+	sekarang := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
+	rl := NewRateLimiter(1, 1)
+	rl.maxKeys = 3
+	rl.now = func() time.Time { return sekarang }
+
+	rl.Allow("a")
+	rl.Allow("b")
+	rl.Allow("c")
+	if ok, _ := rl.Allow("a"); ok {
+		t.Fatal("'a' seharusnya sudah kehabisan tiket")
+	}
+	rl.Allow("d")
+
+	if _, ada := rl.buckets["b"]; ada {
+		t.Error("'b' (paling lama tidak dipakai) seharusnya dibuang")
+	}
+	for _, k := range []string{"a", "c", "d"} {
+		if _, ada := rl.buckets[k]; !ada {
+			t.Errorf("%q seharusnya masih ada", k)
+		}
+	}
+	if ok, _ := rl.Allow("a"); ok {
+		t.Error("'a' baru saja dipakai, tiketnya seharusnya tetap habis")
+	}
+}
+
+func TestRateLimiter_PeringatanPenuhDibatasi(t *testing.T) {
+	buf := tangkapLog(t)
+	sekarang := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
+	rl := NewRateLimiter(1, 1)
+	rl.maxKeys = 1
+	rl.now = func() time.Time { return sekarang }
+
+	rl.Allow("a")
+	rl.Allow("b")
+	rl.Allow("c")
+	if n := strings.Count(buf.String(), "rate limiter penuh"); n != 1 {
+		t.Errorf("peringatan = %d kali, ingin 1", n)
+	}
+
+	sekarang = sekarang.Add(2 * time.Minute)
+	rl.Allow("d")
+	if n := strings.Count(buf.String(), "rate limiter penuh"); n != 2 {
+		t.Errorf("setelah dua menit: peringatan = %d kali, ingin 2", n)
+	}
+}
+
+func TestRateLimiter_CleanupMenjagaKonsistensi(t *testing.T) {
+	sekarang := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
+	rl := NewRateLimiter(60, 3)
+	rl.now = func() time.Time { return sekarang }
+
+	rl.Allow("a")
+	sekarang = sekarang.Add(10 * time.Minute)
+	rl.Allow("b")
+	sekarang = sekarang.Add(10 * time.Minute)
+	rl.Allow("c")
+	sekarang = sekarang.Add(10 * time.Minute)
+
+	rl.Cleanup(15 * time.Minute)
+
+	if len(rl.buckets) != 1 || rl.order.Len() != 1 {
+		t.Fatalf("buckets = %d, order = %d, ingin 1 dan 1", len(rl.buckets), rl.order.Len())
+	}
+	if _, ada := rl.buckets["c"]; !ada {
+		t.Error("ember 'c' seharusnya masih ada")
 	}
 }
 
