@@ -1,6 +1,7 @@
 package config
 
 import (
+	"net/netip"
 	"testing"
 	"time"
 )
@@ -141,6 +142,69 @@ func TestLoad_ShutdownTidakValid(t *testing.T) {
 
 			if _, err := Load(); err == nil {
 				t.Errorf("Load harus gagal untuk SHUTDOWN_TIMEOUT=%q", nilai)
+			}
+		})
+	}
+}
+
+func TestLoad_ProxyTepercayaKosongSecaraBawaan(t *testing.T) {
+	aturEnv(t, "", "", "")
+	t.Setenv("TRUSTED_PROXIES", "")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load gagal: %v", err)
+	}
+	if len(cfg.TrustedProxies) != 0 {
+		t.Errorf("TrustedProxies = %v, ingin kosong", cfg.TrustedProxies)
+	}
+}
+
+func TestLoad_ProxyTepercayaDariEnvironment(t *testing.T) {
+	aturEnv(t, "", "", "")
+	t.Setenv("TRUSTED_PROXIES", " 10.0.0.5/8, 192.168.1.5 ,2001:db8::/32, ::ffff:172.16.0.9 ,")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load gagal: %v", err)
+	}
+
+	want := []netip.Prefix{
+		netip.MustParsePrefix("10.0.0.0/8"),
+		netip.MustParsePrefix("192.168.1.5/32"),
+		netip.MustParsePrefix("2001:db8::/32"),
+		netip.MustParsePrefix("172.16.0.9/32"),
+	}
+	if len(cfg.TrustedProxies) != len(want) {
+		t.Fatalf("TrustedProxies = %v, ingin %v", cfg.TrustedProxies, want)
+	}
+	for i := range want {
+		if cfg.TrustedProxies[i] != want[i] {
+			t.Errorf("TrustedProxies[%d] = %v, ingin %v", i, cfg.TrustedProxies[i], want[i])
+		}
+	}
+}
+
+func TestLoad_ProxyTepercayaTidakValid(t *testing.T) {
+	tests := []struct {
+		name  string
+		nilai string
+	}{
+		{"bukan alamat IP", "bukan-ip"},
+		{"panjang prefix melebihi batas", "10.0.0.0/33"},
+		{"prefix IPv4 nol", "0.0.0.0/0"},
+		{"prefix IPv6 nol", "::/0"},
+		{"prefix IPv4 dalam IPv6", "::ffff:10.0.0.0/104"},
+		{"satu entri salah di antara yang benar", "10.0.0.0/8,xyz"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			aturEnv(t, "", "", "")
+			t.Setenv("TRUSTED_PROXIES", tt.nilai)
+
+			if _, err := Load(); err == nil {
+				t.Errorf("Load seharusnya gagal untuk %q", tt.nilai)
 			}
 		})
 	}

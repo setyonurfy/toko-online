@@ -50,6 +50,7 @@ services:
       SHUTDOWN_TIMEOUT: ${SHUTDOWN_TIMEOUT:-}
       LOG_LEVEL: ${LOG_LEVEL:-}
       LOG_FORMAT: ${LOG_FORMAT:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     ports:
       - "${HOST_PORT:-8080}:8080"
     depends_on:

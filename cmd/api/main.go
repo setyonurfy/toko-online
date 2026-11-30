@@ -100,19 +100,24 @@ func run() error {
 		return fmt.Errorf("gagal membuat pekerja kedaluwarsa: %w", err)
 	}
 
+	if len(cfg.TrustedProxies) > 0 {
+		slog.Info("proxy tepercaya aktif", "jumlah", len(cfg.TrustedProxies))
+	}
+
 	srv := &http.Server{
 		Addr: ":" + cfg.Port,
 		Handler: handler.NewRouter(handler.Dependencies{
-			Auth:          authHandler,
-			Products:      productHandler,
-			Orders:        orderHandler,
-			Payments:      paymentHandler,
-			Tokens:        tokens,
-			Users:         authUsecase,
-			AuthLimiter:   authLimiter,
-			ReadLimiter:   readLimiter,
-			ActionLimiter: actionLimiter,
-			AdminLimiter:  adminLimiter,
+			Auth:           authHandler,
+			Products:       productHandler,
+			Orders:         orderHandler,
+			Payments:       paymentHandler,
+			Tokens:         tokens,
+			Users:          authUsecase,
+			AuthLimiter:    authLimiter,
+			ReadLimiter:    readLimiter,
+			ActionLimiter:  actionLimiter,
+			AdminLimiter:   adminLimiter,
+			TrustedProxies: cfg.TrustedProxies,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

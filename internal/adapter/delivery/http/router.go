@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"net/netip"
 	"strings"
 
 	"toko-online/internal/adapter/delivery/http/auth"
@@ -14,16 +15,17 @@ import (
 )
 
 type Dependencies struct {
-	Auth          *auth.AuthHandler
-	Products      *product.ProductHandler
-	Orders        *order.OrderHandler
-	Tokens        middleware.TokenParser
-	Users         middleware.UserFinder
-	AuthLimiter   *middleware.RateLimiter
-	ReadLimiter   *middleware.RateLimiter
-	ActionLimiter *middleware.RateLimiter
-	AdminLimiter  *middleware.RateLimiter
-	Payments      *payment.PaymentHandler
+	Auth           *auth.AuthHandler
+	Products       *product.ProductHandler
+	Orders         *order.OrderHandler
+	Tokens         middleware.TokenParser
+	Users          middleware.UserFinder
+	AuthLimiter    *middleware.RateLimiter
+	ReadLimiter    *middleware.RateLimiter
+	ActionLimiter  *middleware.RateLimiter
+	AdminLimiter   *middleware.RateLimiter
+	Payments       *payment.PaymentHandler
+	TrustedProxies []netip.Prefix
 }
 
 func NewRouter(d Dependencies) http.Handler {
@@ -120,7 +122,7 @@ func NewRouter(d Dependencies) http.Handler {
 		d.Payments.Webhook(w, r)
 	})
 
-	return mux
+	return middleware.ClientIP(d.TrustedProxies, mux)
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
