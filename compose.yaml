@@ -25,6 +25,11 @@ services:
       target: migrate
     image: toko-online-migrate:dev
     restart: "no"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       DATABASE_URL: *database-url
     entrypoint: ["sh", "-c"]
@@ -39,6 +44,11 @@ services:
       target: api
     image: toko-online-api:dev
     restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       PORT: "8080"
       DATABASE_URL: *database-url
