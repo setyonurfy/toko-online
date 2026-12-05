@@ -21,7 +21,7 @@ Proyek ini dibuat sebagai latihan membangun backend yang aman dan teruji: autent
 - Pembatasan laju (*token bucket*) per IP untuk register dan login, serta per pengguna untuk endpoint yang butuh login
 - Logging terstruktur (`log/slog`) dan *graceful shutdown*
 - Docker: image kecil tanpa hak root, Docker Compose, migrasi berjalan otomatis
-- CI GitHub Actions: format, `go vet`, tes dengan `-race`, migrasi, dan tes integrasi ke PostgreSQL
+- CI GitHub Actions: format, `go vet`, tes dengan `-race`, pemindaian kerentanan dengan `govulncheck`, migrasi, dan tes integrasi ke PostgreSQL
 - Unit test, integration test ke database sungguhan, dan uji konkurensi
 
 ## Teknologi
@@ -460,7 +460,7 @@ Integration test ke PostgreSQL sungguhan, termasuk uji konkurensi (butuh `psql` 
 
 `test-integrasi.sh` membuat database `toko_online_test`, memasang migrasi di sana, lalu menjalankan test dengan `-p 1` supaya paket-paket yang berbagi satu database tidak berjalan bersamaan. Integration test **menolak berjalan** kalau nama database tidak berakhiran `_test`, karena test itu mengosongkan tabel.
 
-CI (`.github/workflows/ci.yml`) berjalan di setiap push dan pull request ke `main`: pemeriksaan `gofmt`, `go vet`, `go test -race`, migrasi ke PostgreSQL 16, lalu integration test. Kalau kamu tidak punya PostgreSQL lokal, CI adalah tempat integration test dijalankan.
+CI (`.github/workflows/ci.yml`) berjalan di setiap push dan pull request ke `main`: pemeriksaan `gofmt`, `go vet`, `go test -race`, `govulncheck`, migrasi ke PostgreSQL 16, lalu integration test. Kalau kamu tidak punya PostgreSQL lokal, CI adalah tempat integration test dijalankan.
 
 Uji ujung ke ujung untuk rute produk terhadap server yang sedang berjalan:
 
@@ -491,6 +491,5 @@ Belum ada, dan bisa dikerjakan bertahap:
 - Penghapusan lunak produk
 - CORS. API belum menjawab permintaan `OPTIONS` dan tidak mengirim header `Access-Control-*`, jadi frontend di browser harus berada satu alamat dengan API (misalnya lewat proxy) sampai middleware CORS ditambahkan
 - Pembatasan laju untuk IPv6 masih per alamat penuh, bukan per blok /64
-- Pemutakhiran Go. Go 1.21 sudah tidak menerima perbaikan keamanan, jadi perlu dimutakhirkan dan diperiksa dengan `govulncheck`
 - Alur membangun dan mengirim image ke registry di CI
 - Frontend
