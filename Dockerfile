@@ -1,4 +1,4 @@
-FROM golang:1.21.13-alpine3.20 AS build
+FROM golang:1.27.4-alpine3.24 AS build
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -10,7 +10,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api
 
-FROM golang:1.21.13-alpine3.20 AS migrate-build
+FROM golang:1.27.4-alpine3.24 AS migrate-build
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \

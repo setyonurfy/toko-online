@@ -28,7 +28,7 @@ Proyek ini dibuat sebagai latihan membangun backend yang aman dan teruji: autent
 
 | Bagian | Pilihan |
 |---|---|
-| Bahasa | Go 1.21 |
+| Bahasa | Go 1.27 |
 | HTTP | `net/http` (tanpa framework) |
 | Database | PostgreSQL lewat `database/sql` dan `github.com/lib/pq` |
 | Migrasi | [golang-migrate](https://github.com/golang-migrate/migrate) v4.15.2 |
@@ -85,7 +85,7 @@ Hal yang perlu diketahui:
 
 Prasyarat:
 
-- Go 1.21 atau lebih baru
+- Go 1.27.4 atau lebih baru
 - PostgreSQL yang sedang berjalan (misalnya Postgres.app di macOS)
 - `openssl`
 - golang-migrate:
